@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Etsy OAuth callback</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    margin: 0; padding: 2.5rem 1.25rem; max-width: 46rem; margin-inline: auto;
+  }
+  h1 { font-size: 1.15rem; margin: 0 0 .35rem; }
+  p  { color: #666; margin: 0 0 1.25rem; }
+  label { display: block; font-size: .8rem; text-transform: uppercase;
+          letter-spacing: .04em; color: #666; margin-bottom: .35rem; }
+  textarea {
+    width: 100%; box-sizing: border-box; min-height: 7.5rem;
+    font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+    padding: .75rem; border: 1px solid #bbb; border-radius: .5rem;
+    background: Canvas; color: CanvasText; resize: vertical;
+    word-break: break-all;
+  }
+  .row { display: flex; gap: .5rem; margin-top: .75rem; flex-wrap: wrap; }
+  button {
+    font: inherit; font-size: .9rem; padding: .5rem 1rem; border-radius: .45rem;
+    border: 1px solid #bbb; background: Canvas; color: CanvasText; cursor: pointer;
+  }
+  button:hover { border-color: #888; }
+  button.primary { background: #2b6cb0; border-color: #2b6cb0; color: #fff; }
+  .ok  { color: #1a7f37; font-weight: 600; }
+  .bad { color: #c0392b; font-weight: 600; }
+  .note { font-size: .85rem; color: #777; margin-top: 1rem; }
+  code { font: 13px ui-monospace, Consolas, monospace; background: #8881; padding: .1em .35em; border-radius: .25rem; }
+</style>
+</head>
+<body>
+
+<h1>Etsy authorisation code</h1>
+<p id="sub">Waiting for the redirect parameters…</p>
+
+<label for="out">Copy this whole value and paste it into the terminal prompt</label>
+<textarea id="out" readonly spellcheck="false"></textarea>
+
+<div class="row">
+  <button class="primary" id="copy">Copy</button>
+  <button id="again">Copy full URL instead</button>
+</div>
+
+<p class="note">
+  Then run <code>python 7_etsy.py E453 --login</code> again if the first attempt expired —
+  Etsy authorisation codes are single-use and short-lived.
+</p>
+
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  const code = params.get('code');
+  const state = params.get('state');
+  const err = params.get('error');
+  const out = document.getElementById('out');
+  const sub = document.getElementById('sub');
+  const copyBtn = document.getElementById('copy');
+  const againBtn = document.getElementById('again');
+
+  let value = '';
+
+  if (err) {
+    sub.className = 'bad';
+    sub.textContent = 'Etsy returned an error: ' + err;
+    value = 'error=' + err;
+  } else if (code) {
+    sub.className = 'ok';
+    sub.textContent = 'Authorised. Copy the code below.';
+    // The full query string is what the login step expects when pasted back.
+    value = location.search;
+  } else {
+    sub.className = 'bad';
+    sub.textContent = 'No code in the URL. Start the login flow from the terminal again.';
+    value = '';
+  }
+
+  out.value = value;
+
+  function flash(btn, text) {
+    const old = btn.textContent;
+    btn.textContent = text;
+    setTimeout(() => { btn.textContent = old; }, 1400);
+  }
+
+  copyBtn.addEventListener('click', async () => {
+    if (!out.value) return;
+    try {
+      await navigator.clipboard.writeText(out.value);
+      flash(copyBtn, 'Copied');
+    } catch (e) {
+      out.select();
+      document.execCommand('copy');
+      flash(copyBtn, 'Copied');
+    }
+  });
+
+  againBtn.addEventListener('click', async () => {
+    const full = location.href;
+    out.value = full;
+    try {
+      await navigator.clipboard.writeText(full);
+      flash(againBtn, 'Copied');
+    } catch (e) {
+      out.select();
+    }
+  });
+
+  if (code) out.select();
+})();
+</script>
+</body>
+</html>
